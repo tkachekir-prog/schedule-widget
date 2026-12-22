@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -40,6 +41,14 @@ class ScheduleWidget : AppWidgetProvider() {
             }
         }
 
+        private fun parseMinutes(timeStr: String): Int? {
+            val parts = timeStr.trim().split(":")
+            if (parts.size != 2) return null
+            val h = parts[0].toIntOrNull() ?: return null
+            val m = parts[1].toIntOrNull() ?: return null
+            return h * 60 + m
+        }
+
         private fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -53,33 +62,63 @@ class ScheduleWidget : AppWidgetProvider() {
             val prefs = context.getSharedPreferences("schedule_prefs", Context.MODE_PRIVATE)
             val rawText = prefs.getString("day_$dayOfWeek", "")?.trim() ?: ""
 
+            // Применяем выбранный фон и прозрачность
+            val bgHex = prefs.getString("bg_color", "#121212") ?: "#121212"
+            val alphaPercent = prefs.getInt("bg_alpha", 85)
+            val alphaByte = (alphaPercent * 255) / 100
+            val baseColor = try { Color.parseColor(bgHex) } catch (_: Exception) { Color.parseColor("#121212") }
+            val finalColor = Color.argb(alphaByte, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+            views.setInt(R.id.iv_widget_bg, "setColorFilter", finalColor)
+
             views.setTextViewText(R.id.tv_day_title, DAYS_RU[dayOfWeek] ?: "СЕГОДНЯ")
 
             if (rawText.isEmpty()) {
+                views.setTextViewText(R.id.tv_status_title, "СЛЕДУЮЩИЙ")
                 views.setTextViewText(R.id.tv_next_lesson, "Свободно")
                 views.setTextViewText(R.id.tv_next_time, "Нажми, чтобы задать")
                 views.setTextViewText(R.id.tv_full_schedule, "Расписание не заполнено")
             } else {
                 val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                var statusTitle = "СТАТУС"
                 var nextLesson = "Уроки закончились"
                 var nextTime = "Отдыхай"
 
                 for (line in lines) {
                     val parts = line.split(" ", limit = 2)
                     if (parts.size == 2 && parts[0].contains(":")) {
-                        val timeParts = parts[0].split(":")
-                        val h = timeParts.getOrNull(0)?.toIntOrNull() ?: continue
-                        val m = timeParts.getOrNull(1)?.toIntOrNull() ?: continue
-                        val lessonMinutes = h * 60 + m
+                        val timeRange = parts[0]
+                        val lessonName = parts[1].trim()
 
-                        if (lessonMinutes > currentMinutes) {
-                            nextLesson = parts[1]
-                            nextTime = "в ${parts[0]}"
-                            break
+                        if (timeRange.contains("-")) {
+                            val bounds = timeRange.split("-", limit = 2)
+                            val startMin = parseMinutes(bounds[0]) ?: continue
+                            val endMin = parseMinutes(bounds[1]) ?: continue
+
+                            if (currentMinutes in startMin until endMin) {
+                                statusTitle = "СЕЙЧАС"
+                                nextLesson = lessonName
+                                nextTime = timeRange
+                                break
+                            } else if (currentMinutes < startMin) {
+                                statusTitle = "СЛЕДУЮЩИЙ"
+                                nextLesson = lessonName
+                                nextTime = timeRange
+                                break
+                            }
+                        } else {
+                            // На случай если кто-то ввёл без времени окончания: "08:30 Физика"
+                            val startMin = parseMinutes(timeRange) ?: continue
+                            if (currentMinutes < startMin) {
+                                statusTitle = "СЛЕДУЮЩИЙ"
+                                nextLesson = lessonName
+                                nextTime = "с $timeRange"
+                                break
+                            }
                         }
                     }
                 }
 
+                views.setTextViewText(R.id.tv_status_title, statusTitle)
                 views.setTextViewText(R.id.tv_next_lesson, nextLesson)
                 views.setTextViewText(R.id.tv_next_time, nextTime)
                 views.setTextViewText(R.id.tv_full_schedule, lines.joinToString("\n"))
