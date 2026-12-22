@@ -14,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Формат каждой строки: ЧЧ:ММ Предмет\nПример:\n08:30 Физика\n09:25 Информатика"
+        android:text="Формат строки: ЧЧ:ММ-ЧЧ:ММ Предмет\nПример:\n08:30-09:15 Физика\n09:25-10:10 Информатика"
         android:textSize="13sp" />
 
     <EditText
@@ -24,8 +24,34 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1"
         android:gravity="top|start"
-        android:hint="08:30 Математика\n09:25 Русский язык"
+        android:hint="08:30-09:15 Математика\n09:25-10:10 Русский язык"
         android:inputType="textMultiLine" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Цвет фона виджета:"
+        android:textStyle="bold" />
+
+    <Spinner
+        android:id="@+id/spinner_bg_color"
+        android:layout_width="match_parent"
+        android:layout_height="44dp" />
+
+    <TextView
+        android:id="@+id/tv_alpha_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Непрозрачность фона: 85%" />
+
+    <SeekBar
+        android:id="@+id/seek_alpha"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="100"
+        android:progress="85" />
 
     <Button
         android:id="@+id/btn_save"
